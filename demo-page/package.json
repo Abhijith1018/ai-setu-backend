@@ -1,0 +1,12 @@
+{
+  "name": "ai-setu-demo-page",
+  "version": "1.0.0",
+  "description": "Demo page for AI-Setu translation system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1"
+  }
+}

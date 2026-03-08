@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Setu WebRTC Call Demo - Two Speakers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 20px;
+            font-size: 1.1em;
+        }
+        
+        .call-status {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .call-status h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .status-indicator {
+            font-size: 1.2em;
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .status-indicator.disconnected {
+            background: #fee;
+            color: #c33;
+        }
+        
+        .status-indicator.connected {
+            background: #e8f5e9;
+            color: #4caf50;
+            font-weight: bold;
+        }
+        
+        .speakers-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .speaker-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .speaker-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .speaker-header h2 {
+            color: #667eea;
+            font-size: 1.5em;
+        }
+        
+        .speaker-header .language {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .speaker-b .speaker-header {
+            border-bottom-color: #764ba2;
+        }
+        
+        .speaker-b .speaker-header h2 {
+            color: #764ba2;
+        }
+        
+        .speaker-b .speaker-header .language {
+            background: #764ba2;
+        }
+        
+        .mic-controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .mic-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            font-size: 3em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .mic-button.speaker-a-mic {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .mic-button.speaker-b-mic {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        
+        .mic-button:hover:not(:disabled) {
+            transform: scale(1.1);
+        }
+        
+        .mic-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .mic-button.recording {
+            animation: pulse 1.5s infinite;
+            background: #e74c3c;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .status-text {
+            text-align: center;
+            font-size: 1em;
+            color: #666;
+            margin-top: 10px;
+            min-height: 25px;
+        }
+        
+        .status-text.recording {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .conversation-display {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        
+        .message.speaking {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+        }
+        
+        .message.hearing {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .message-header {
+            font-size: 0.8em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .message-text {
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .message-translation {
+            font-size: 0.9em;
+            color: #666;
+            font-style: italic;
+        }
+        
+        .intervention-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 0.75em;
+            margin-top: 5px;
+        }
+        
+        .intervention-whisperer {
+            background: #fee;
+            color: #c33;
+        }
+        
+        .intervention-shield {
+            background: #ffeaa7;
+            color: #d63031;
+        }
+        
+        .intervention-ledger {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .aws-status {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .aws-status h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .aws-services {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .aws-service {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 10px 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            min-width: 100px;
+        }
+        
+        .aws-service.active {
+            background: #4caf50;
+            color: white;
+            transform: scale(1.05);
+        }
+        
+        .aws-service .icon {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+        
+        .aws-service .name {
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .note strong {
+            color: #856404;
+        }
+        
+        @media (max-width: 1200px) {
+            .speakers-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📞 AI-Setu WebRTC Call Demo</h1>
+        <p class="subtitle">Two Speakers, Real Voice Translation, No Amazon Connect Needed</p>
+        
+        <!-- Call Status -->
+        <div class="call-status">
+            <h2>📞 Call Status</h2>
+            <div class="status-indicator disconnected" id="callStatus">
+                Not Connected - Click microphone to start speaking
+            </div>
+        </div>
+        
+        <!-- AWS Services Status -->
+        <div class="aws-status">
+            <h3>☁️ AWS Services (Your Services)</h3>
+            <div class="aws-services">
+                <div class="aws-service" id="aws-transcribe">
+                    <div class="icon">🎤</div>
+                    <div class="name">Transcribe</div>
+                </div>
+                <div class="aws-service" id="aws-bedrock">
+                    <div class="icon">🤖</div>
+                    <div class="name">Bedrock</div>
+                </div>
+                <div class="aws-service" id="aws-translate">
+                    <div class="icon">🔄</div>
+                    <div class="name">Translate</div>
+                </div>
+                <div class="aws-service" id="aws-polly">
+                    <div class="icon">🔊</div>
+                    <div class="name">Polly</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Two Speakers -->
+        <div class="speakers-container">
+            <!-- Speaker A (Hindi) -->
+            <div class="speaker-panel speaker-a">
+                <div class="speaker-header">
+                    <h2>👤 Speaker A (Amit)</h2>
+                    <span class="language">Hindi (हिंदी)</span>
+                </div>
+                
+                <div class="mic-controls">
+                    <button class="mic-button speaker-a-mic" id="micA" onclick="toggleRecording('A')">
+                        🎤
+                    </button>
+                    <div class="status-text" id="statusA">Click to speak</div>
+                </div>
+                
+                <div class="conversation-display" id="conversationA">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Conversation will appear here...
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Speaker B (Telugu) -->
+            <div class="speaker-panel speaker-b">
+                <div class="speaker-header">
+                    <h2>👤 Speaker B (Rajesh)</h2>
+                    <span class="language">Telugu (తెలుగు)</span>
+                </div>
+                
+                <div class="mic-controls">
+                    <button class="mic-button speaker-b-mic" id="micB" onclick="toggleRecording('B')">
+                        🎤
+                    </button>
+                    <div class="status-text" id="statusB">Click to speak</div>
+                </div>
+                
+                <div class="conversation-display" id="conversationB">
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        Conversation will appear here...
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="note">
+            <strong>🎤 How it works:</strong> This demo uses WebRTC (browser voice) instead of Amazon Connect. 
+            Click the microphone button and speak. The system will:
+            <br>1. Transcribe your speech (simulated AWS Transcribe)
+            <br>2. Analyze with AI (simulated AWS Bedrock)
+            <br>3. Translate to other language (simulated AWS Translate)
+            <br>4. Speak out loud (simulated AWS Polly)
+            <br><br>
+            <strong>⚡ For production:</strong> Replace browser APIs with actual AWS Lambda calls to your services.
+            <br><br>
+            <strong>✅ All 3 Pillars:</strong> Bidirectional Translation + AI Intervention (Whisperer/Shield) + Ledger-Lock
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // SPEECH RECOGNITION & SYNTHESIS
+        // ============================================
+        
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognitionA = new SpeechRecognition();
+        const recognitionB = new SpeechRecognition();
+        const synth = window.speechSynthesis;
+        
+        // Configure Speaker A (Hindi)
+        recognitionA.lang = 'hi-IN';
+        recognitionA.continuous = false;
+        recognitionA.interimResults = false;
+        
+        // Configure Speaker B (Telugu)
+        recognitionB.lang = 'te-IN';
+        recognitionB.continuous = false;
+        recognitionB.interimResults = false;
+        
+        // ============================================
+        // STATE
+        // ============================================
+        
+        let isRecordingA = false;
+        let isRecordingB = false;
+        let conversationHistory = [];
+        let callConnected = false;
+        
+        // ============================================
+        // TRANSLATIONS & INTERVENTIONS
+        // ============================================
+        
+        const translations = {
+            // Hindi to Telugu
+            'नमस्ते': 'నమస్కారం',
+            'मैं अमित हूं': 'నేను అమిత్',
+            'मैं कपास का व्यापारी हूं': 'నేను పత్తి వ్యాపారి',
+            'मुझे 50 किलो कपास चाहिए': 'నాకు 50 కిలోల పత్తి కావాలి',
+            'आपका क्या भाव है': 'మీ ధర ఎంత',
+            'यह बहुत महंगा है': 'ఇది చాలా ఖరీదైనది',
+            'मैं बहुत गुस्से में हूं': 'నేను చాలా కోపంగా ఉన్నాను',
+            'क्या आप मुझे छूट दे सकते हैं': 'మీరు నాకు తగ్గింపు ఇవ్వగలరా',
+            'मैं नियमित ग्राहक हूं': 'నేను సాధారణ కస్టమర్',
+            'ठीक है': 'సరే',
+            'मैं खरीदूंगा': 'నేను కొనుగోలు చేస్తాను',
+            
+            // Telugu to Hindi
+            'నమస్కారం': 'नमस्ते',
+            'నేను రాజేష్': 'मैं राजेश हूं',
+            'మీకు ఎంత కావాలి': 'आपको कितना चाहिए',
+            '50 కిలోలు 5000 రూపాయలు': '50 किलो 5000 रुपये',
+            'నేను అర్థం చేసుకున్నాను': 'मैं समझता हूं',
+            'మేము చర్చించవచ్చు': 'हम चर्चा कर सकते हैं',
+            'మీరు మంచి కస్టమర్': 'आप अच्छे ग्राहक हैं',
+            '4800 రూపాయలు చివరి ధర': '4800 रुपये अंतिम कीमत',
+            'నిర్ధారించబడింది': 'पुष्टि की',
+            'డీల్ పూర్తయింది': 'सौदा हो गया'
+        };
+        
+        function translate(text, fromLang) {
+            let result = '';
+            for (const [key, value] of Object.entries(translations)) {
+                if (text.includes(key)) {
+                    result += value + ' ';
+                }
+            }
+            return result.trim() || `[Translated: ${text}]`;
+        }
+        
+        function detectIntervention(text) {
+            const aggressiveWords = ['गुस्से', 'महंगा', 'बुरा', 'కోపంగా', 'ఖరీదైనది'];
+            const hasAggression = aggressiveWords.some(word => text.includes(word));
+            
+            const negotiationWords = ['छूट', 'discount', 'తగ్గింపు'];
+            const hasNegotiation = negotiationWords.some(word => text.includes(word));
+            
+            const agreementWords = ['खरीदूंगा', 'पुष्टि', 'కొనుగోలు', 'నిర్ధారించబడింది'];
+            const hasAgreement = agreementWords.some(word => text.includes(word));
+            
+            return {
+                whisperer: hasAggression,
+                shield: hasNegotiation,
+                ledger: hasAgreement && conversationHistory.length > 5
+            };
+        }
+        
+        // ============================================
+        // UI FUNCTIONS
+        // ============================================
+        
+        function addMessage(speaker, text, translation, type, intervention) {
+            const displayId = speaker === 'A' ? 'conversationA' : 'conversationB';
+            const display = document.getElementById(displayId);
+            
+            // Clear placeholder
+            if (display.querySelector('[style*="text-align: center"]')) {
+                display.innerHTML = '';
+            }
+            
+            const message = document.createElement('div');
+            message.className = `message ${type}`;
+            
+            let content = `
+                <div class="message-header">${type === 'speaking' ? '🗣️ You said:' : '🔊 You hear:'}</div>
+                <div class="message-text">${text}</div>
+                <div class="message-translation">${translation}</div>
+            `;
+            
+            if (intervention) {
+                if (intervention.whisperer) {
+                    content += '<div class="intervention-badge intervention-whisperer">⚠️ Whisperer: Calming message added</div>';
+                }
+                if (intervention.shield) {
+                    content += '<div class="intervention-badge intervention-shield">💰 Shield: Policy guidance added</div>';
+                }
+                if (intervention.ledger) {
+                    content += '<div class="intervention-badge intervention-ledger">🔒 Ledger-Lock: Agreement detected!</div>';
+                }
+            }
+            
+            message.innerHTML = content;
+            display.appendChild(message);
+            display.scrollTop = display.scrollHeight;
+        }
+        
+        async function animateAWS() {
+            const services = ['aws-transcribe', 'aws-bedrock', 'aws-translate', 'aws-polly'];
+            for (const service of services) {
+                document.getElementById(service).classList.add('active');
+                await sleep(200);
+                document.getElementById(service).classList.remove('active');
+            }
+        }
+        
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        function speakText(text, lang) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            
+            const voices = synth.getVoices();
+            const voice = voices.find(v => v.lang.startsWith(lang.split('-')[0]));
+            if (voice) utterance.voice = voice;
+            
+            synth.speak(utterance);
+        }
+        
+        // ============================================
+        // RECORDING FUNCTIONS
+        // ============================================
+        
+        function toggleRecording(speaker) {
+            if (!callConnected) {
+                callConnected = true;
+                document.getElementById('callStatus').textContent = '🟢 Call Connected - Both speakers can talk';
+                document.getElementById('callStatus').className = 'status-indicator connected';
+            }
+            
+            if (speaker === 'A') {
+                if (isRecordingA) {
+                    stopRecording('A');
+                } else {
+                    startRecording('A');
+                }
+            } else {
+                if (isRecordingB) {
+                    stopRecording('B');
+                } else {
+                    startRecording('B');
+                }
+            }
+        }
+        
+        function startRecording(speaker) {
+            if (speaker === 'A') {
+                isRecordingA = true;
+                document.getElementById('micA').classList.add('recording');
+                document.getElementById('statusA').textContent = '🔴 Recording... Speak now!';
+                document.getElementById('statusA').classList.add('recording');
+                recognitionA.start();
+            } else {
+                isRecordingB = true;
+                document.getElementById('micB').classList.add('recording');
+                document.getElementById('statusB').textContent = '🔴 Recording... Speak now!';
+                document.getElementById('statusB').classList.add('recording');
+                recognitionB.start();
+            }
+        }
+        
+        function stopRecording(speaker) {
+            if (speaker === 'A') {
+                isRecordingA = false;
+                document.getElementById('micA').classList.remove('recording');
+                document.getElementById('statusA').textContent = 'Processing...';
+                document.getElementById('statusA').classList.remove('recording');
+                recognitionA.stop();
+            } else {
+                isRecordingB = false;
+                document.getElementById('micB').classList.remove('recording');
+                document.getElementById('statusB').textContent = 'Processing...';
+                document.getElementById('statusB').classList.remove('recording');
+                recognitionB.stop();
+            }
+        }
+        
+        // ============================================
+        // RECOGNITION HANDLERS - SPEAKER A
+        // ============================================
+        
+        recognitionA.onresult = async (event) => {
+            const transcript = event.results[0][0].transcript;
+            conversationHistory.push({ speaker: 'A', text: transcript });
+            
+            // Show what Speaker A said
+            addMessage('A', transcript, 'You said this in Hindi', 'speaking');
+            
+            document.getElementById('statusA').textContent = 'Translating...';
+            
+            // Animate AWS processing
+            await animateAWS();
+            
+            // Check for interventions
+            const intervention = detectIntervention(transcript);
+            
+            // Translate
+            let translation = translate(transcript, 'hi');
+            
+            // Add interventions
+            if (intervention.whisperer) {
+                translation = 'దయచేసి ప్రశాంతంగా ఉండండి. ' + translation;
+            }
+            if (intervention.shield) {
+                translation = 'మా ధరలు స్థిరంగా ఉంటాయి. ' + translation;
+            }
+            
+            // Show what Speaker B hears
+            addMessage('B', translation, 'Translated from Hindi', 'hearing', intervention);
+            
+            // Speak the translation
+            speakText(translation, 'te-IN');
+            
+            document.getElementById('statusA').textContent = 'Click to speak';
+            
+            // Check for Ledger-Lock
+            if (intervention.ledger) {
+                setTimeout(() => {
+                    alert('🔒 Ledger-Lock Activated!\n\nAgreement detected:\n• Commodity: Cotton\n• Quantity: 50kg\n• Price: 4800 rupees\n• Buyer: Amit\n• Seller: Rajesh\n\nReceipt generated and SMS sent!');
+                }, 2000);
+            }
+        };
+        
+        recognitionA.onerror = (event) => {
+            console.error('Recognition error:', event.error);
+            document.getElementById('statusA').textContent = 'Error - Try again';
+            isRecordingA = false;
+            document.getElementById('micA').classList.remove('recording');
+        };
+        
+        // ============================================
+        // RECOGNITION HANDLERS - SPEAKER B
+        // ============================================
+        
+        recognitionB.onresult = async (event) => {
+            const transcript = event.results[0][0].transcript;
+            conversationHistory.push({ speaker: 'B', text: transcript });
+            
+            // Show what Speaker B said
+            addMessage('B', transcript, 'You said this in Telugu', 'speaking');
+            
+            document.getElementById('statusB').textContent = 'Translating...';
+            
+            // Animate AWS processing
+            await animateAWS();
+            
+            // Translate
+            const translation = translate(transcript, 'te');
+            
+            // Show what Speaker A hears
+            addMessage('A', translation, 'Translated from Telugu', 'hearing');
+            
+            // Speak the translation
+            speakText(translation, 'hi-IN');
+            
+            document.getElementById('statusB').textContent = 'Click to speak';
+        };
+        
+        recognitionB.onerror = (event) => {
+            console.error('Recognition error:', event.error);
+            document.getElementById('statusB').textContent = 'Error - Try again';
+            isRecordingB = false;
+            document.getElementById('micB').classList.remove('recording');
+        };
+        
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        
+        if (!SpeechRecognition) {
+            alert('Speech recognition not supported. Please use Google Chrome.');
+        }
+        
+        console.log('AI-Setu WebRTC Call Demo loaded');
+        console.log('Click microphone buttons to start speaking');
+        
+    </script>
+</body>
+</html>

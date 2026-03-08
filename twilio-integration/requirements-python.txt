@@ -1,0 +1,19 @@
+# AI-Setu Twilio Integration - Python Dependencies
+
+# Web Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+websockets==12.0
+
+# Twilio
+twilio==8.10.0
+
+# AWS SDK
+boto3==1.29.7
+botocore==1.32.7
+
+# Optional: For PDF generation (if implementing full Ledger-Lock)
+reportlab==4.0.7
+
+# Optional: For environment variables
+python-dotenv==1.0.0

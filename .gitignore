@@ -1,0 +1,49 @@
+# Environment variables
+.env
+*.env
+!.env.example
+!.env.python.example
+
+# Node modules
+node_modules/
+**/node_modules/
+
+# AWS credentials
+*.pem
+*.key
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Test files
+polly-audio-test/
+*.pcm
+*.wav
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+
+# CDK
+cdk.out/
+.cdk.staging/
+
+# Temporary files
+*.tmp
+*.temp

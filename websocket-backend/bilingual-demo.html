@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Setu Bilingual Demo - Two Speakers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .speakers-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .speaker-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .speaker-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .speaker-header h2 {
+            color: #667eea;
+            font-size: 1.5em;
+        }
+        
+        .speaker-header .language {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .speaker-b .speaker-header {
+            border-bottom-color: #764ba2;
+        }
+        
+        .speaker-b .speaker-header h2 {
+            color: #764ba2;
+        }
+        
+        .speaker-b .speaker-header .language {
+            background: #764ba2;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .input-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 80px;
+        }
+        
+        .input-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .speaker-b .input-group textarea:focus {
+            border-color: #764ba2;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-speak-a {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-speak-b {
+            background: #764ba2;
+            color: white;
+        }
+        
+        .translation-output {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            min-height: 100px;
+        }
+        
+        .translation-output h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .translation-text {
+            color: #333;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+        
+        .intervention-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            margin-top: 10px;
+        }
+        
+        .intervention-whisperer {
+            background: #fee;
+            color: #c33;
+        }
+        
+        .intervention-shield {
+            background: #ffeaa7;
+            color: #d63031;
+        }
+        
+        .pillars-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+        
+        .pillars-panel h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .pillars-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        
+        .pillar-card {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .pillar-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .pillar-1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .pillar-2 {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .pillar-3 {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .pillar-card h3 {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+        
+        .pillar-card .icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        
+        .pillar-card .status {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .log-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .log-panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .log-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .log-entry.info {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .log-entry.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .log-entry.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .log-entry.intervention {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .quick-phrases {
+            margin-top: 15px;
+        }
+        
+        .quick-phrases h4 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+        
+        .phrase-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        
+        .phrase-btn {
+            padding: 5px 10px;
+            font-size: 0.8em;
+            background: #e0e0e0;
+            color: #333;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .phrase-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        @media (max-width: 1024px) {
+            .speakers-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .pillars-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ AI-Setu Bilingual Demo</h1>
+        <p class="subtitle">Two Speakers, Two Languages, Real-Time Translation + AI Intervention</p>
+        
+        <!-- 3 Pillars Status -->
+        <div class="pillars-panel">
+            <h2>🏛️ Three Pillars Status</h2>
+            <div class="pillars-grid">
+                <div class="pillar-card pillar-1">
+                    <div class="icon">🔄</div>
+                    <h3>Pillar 1</h3>
+                    <div class="status">Bidirectional Translation</div>
+                    <div class="status" id="pillar1-status">Ready</div>
+                </div>
+                <div class="pillar-card pillar-2">
+                    <div class="icon">🤖</div>
+                    <h3>Pillar 2</h3>
+                    <div class="status">AI Intervention</div>
+                    <div class="status" id="pillar2-status">Monitoring</div>
+                </div>
+                <div class="pillar-card pillar-3">
+                    <div class="icon">🔒</div>
+                    <h3>Pillar 3</h3>
+                    <div class="status">Ledger-Lock</div>
+                    <div class="status" id="pillar3-status">Waiting</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Two Speakers -->
+        <div class="speakers-container">
+            <!-- Speaker A (Hindi) -->
+            <div class="speaker-panel speaker-a">
+                <div class="speaker-header">
+                    <h2>👤 Speaker A</h2>
+                    <span class="language">Hindi (हिंदी)</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="inputA">What Speaker A says:</label>
+                    <textarea id="inputA" placeholder="Type in Hindi or English..."></textarea>
+                </div>
+                
+                <div class="quick-phrases">
+                    <h4>Quick Phrases:</h4>
+                    <div class="phrase-buttons">
+                        <button class="phrase-btn" onclick="setPhrase('A', 'नमस्ते, मैं कपास का व्यापारी हूं')">Greeting</button>
+                        <button class="phrase-btn" onclick="setPhrase('A', 'मुझे 50 किलो कपास चाहिए')">Need 50kg</button>
+                        <button class="phrase-btn" onclick="setPhrase('A', 'यह बहुत महंगा है! मैं बहुत गुस्से में हूं!')">Aggressive</button>
+                        <button class="phrase-btn" onclick="setPhrase('A', 'क्या आप मुझे छूट दे सकते हैं?')">Negotiate</button>
+                        <button class="phrase-btn" onclick="setPhrase('A', 'ठीक है! मैं खरीदूंगा। मैं अमित हूं')">Agreement</button>
+                    </div>
+                </div>
+                
+                <button class="btn-speak-a" onclick="speakA()">🎤 Speaker A Speaks</button>
+                
+                <div class="translation-output">
+                    <h3>Speaker A receives (translated from Telugu):</h3>
+                    <div class="translation-text" id="outputA">Waiting for Speaker B...</div>
+                </div>
+            </div>
+            
+            <!-- Speaker B (Telugu) -->
+            <div class="speaker-panel speaker-b">
+                <div class="speaker-header">
+                    <h2>👤 Speaker B</h2>
+                    <span class="language">Telugu (తెలుగు)</span>
+                </div>
+                
+                <div class="input-group">
+                    <label for="inputB">What Speaker B says:</label>
+                    <textarea id="inputB" placeholder="Type in Telugu or English..."></textarea>
+                </div>
+                
+                <div class="quick-phrases">
+                    <h4>Quick Phrases:</h4>
+                    <div class="phrase-buttons">
+                        <button class="phrase-btn" onclick="setPhrase('B', 'నమస్కారం, మీకు ఎంత కావాలి?')">Greeting</button>
+                        <button class="phrase-btn" onclick="setPhrase('B', '50 కిలోలు 5000 రూపాయలు')">Price Quote</button>
+                        <button class="phrase-btn" onclick="setPhrase('B', 'సరే, 4800 రూపాయలు చివరి ధర')">Counter Offer</button>
+                        <button class="phrase-btn" onclick="setPhrase('B', 'నిర్ధారించబడింది! నేను రాజేష్')">Confirm</button>
+                    </div>
+                </div>
+                
+                <button class="btn-speak-b" onclick="speakB()">🎤 Speaker B Speaks</button>
+                
+                <div class="translation-output">
+                    <h3>Speaker B receives (translated from Hindi):</h3>
+                    <div class="translation-text" id="outputB">Waiting for Speaker A...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activity Log -->
+        <div class="log-panel">
+            <h2>📋 Activity Log (All 3 Pillars)</h2>
+            <div class="log-container" id="logContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // SIMULATED TRANSLATIONS
+        // ============================================
+        
+        const translations = {
+            // Hindi to Telugu
+            'नमस्ते, मैं कपास का व्यापारी हूं': 'నమస్కారం, నేను పత్తి వ్యాపారి',
+            'मुझे 50 किलो कपास चाहिए': 'నాకు 50 కిలోల పత్తి కావాలి',
+            'यह बहुत महंगा है! मैं बहुत गुस्से में हूं!': 'దయచేసి ప్రశాంతంగా ఉండండి. ఇది చాలా ఖరీదైనది! నేను చాలా కోపంగా ఉన్నాను!',
+            'क्या आप मुझे छूट दे सकते हैं?': 'మా ధరలు స్థిరంగా ఉంటాయి. మీరు నాకు తగ్గింపు ఇవ్వగలరా?',
+            'ठीक है! मैं खरीदूंगा। मैं अमित हूं': 'సరే! నేను కొనుగోలు చేస్తాను. నేను అమిత్',
+            
+            // Telugu to Hindi
+            'నమస్కారం, మీకు ఎంత కావాలి?': 'नमस्ते, आपको कितना चाहिए?',
+            '50 కిలోలు 5000 రూపాయలు': '50 किलो 5000 रुपये',
+            'సరే, 4800 రూపాయలు చివరి ధర': 'ठीक है, 4800 रुपये अंतिम कीमत',
+            'నిర్ధారించబడింది! నేను రాజేష్': 'पुष्टि की! मैं राजेश हूं'
+        };
+        
+        // ============================================
+        // CONVERSATION STATE
+        // ============================================
+        
+        let conversationHistory = [];
+        let interventionCount = { whisperer: 0, shield: 0 };
+        let agreementDetected = false;
+        
+        // ============================================
+        // HELPER FUNCTIONS
+        // ============================================
+        
+        function addLog(type, message) {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        function setPhrase(speaker, phrase) {
+            const inputId = speaker === 'A' ? 'inputA' : 'inputB';
+            document.getElementById(inputId).value = phrase;
+        }
+        
+        function detectIntervention(text) {
+            // Detect aggression (Whisperer)
+            const aggressiveWords = ['गुस्से', 'महंगा', 'बुरा', 'కోపంగా'];
+            const hasAggression = aggressiveWords.some(word => text.includes(word));
+            
+            // Detect negotiation (Shield)
+            const negotiationWords = ['छूट', 'discount', 'తగ్గింపు'];
+            const hasNegotiation = negotiationWords.some(word => text.includes(word));
+            
+            return {
+                whisperer: hasAggression,
+                shield: hasNegotiation
+            };
+        }
+        
+        function detectAgreement() {
+            const agreementWords = ['खरीदूंगा', 'पुष्टि', 'निर्धारित', 'కొనుగోలు', 'నిర్ధారించబడింది'];
+            const hasAgreement = conversationHistory.some(msg => 
+                agreementWords.some(word => msg.includes(word))
+            );
+            
+            const hasNames = conversationHistory.some(msg => 
+                msg.includes('अमित') || msg.includes('राजेश') || msg.includes('అమిత్') || msg.includes('రాజేష్')
+            );
+            
+            return hasAgreement && hasNames;
+        }
+        
+        function updatePillarStatus(pillar, status) {
+            const statusEl = document.getElementById(`pillar${pillar}-status`);
+            statusEl.textContent = status;
+        }
+        
+        // ============================================
+        // SPEAKER A (HINDI)
+        // ============================================
+        
+        function speakA() {
+            const input = document.getElementById('inputA').value.trim();
+            if (!input) {
+                alert('Please enter text for Speaker A');
+                return;
+            }
+            
+            addLog('info', `🎤 Speaker A (Hindi): ${input}`);
+            conversationHistory.push(input);
+            
+            // Pillar 1: Translation
+            updatePillarStatus(1, 'Translating...');
+            addLog('info', '🔄 Transcribing Hindi audio...');
+            
+            setTimeout(() => {
+                addLog('success', '✓ Transcription complete');
+                
+                // Pillar 2: AI Intervention
+                const intervention = detectIntervention(input);
+                
+                if (intervention.whisperer) {
+                    interventionCount.whisperer++;
+                    updatePillarStatus(2, `Whisperer: ${interventionCount.whisperer}`);
+                    addLog('intervention', '⚠️ WHISPERER: Aggression detected! Adding calming message...');
+                }
+                
+                if (intervention.shield) {
+                    interventionCount.shield++;
+                    updatePillarStatus(2, `Shield: ${interventionCount.shield}`);
+                    addLog('intervention', '💰 SHIELD: Price negotiation detected! Adding guidance...');
+                }
+                
+                // Translate
+                addLog('info', '🔄 Translating Hindi → Telugu...');
+                
+                setTimeout(() => {
+                    const translation = translations[input] || `[Translated: ${input}]`;
+                    document.getElementById('outputB').innerHTML = translation;
+                    
+                    if (intervention.whisperer) {
+                        document.getElementById('outputB').innerHTML += 
+                            '<div class="intervention-badge intervention-whisperer">⚠️ Calming message added</div>';
+                    }
+                    
+                    if (intervention.shield) {
+                        document.getElementById('outputB').innerHTML += 
+                            '<div class="intervention-badge intervention-shield">💰 Policy guidance added</div>';
+                    }
+                    
+                    addLog('success', `✓ Speaker B receives: ${translation}`);
+                    updatePillarStatus(1, 'Active');
+                    
+                    // Check for agreement
+                    if (detectAgreement() && !agreementDetected) {
+                        agreementDetected = true;
+                        triggerLedgerLock();
+                    }
+                }, 500);
+            }, 300);
+        }
+        
+        // ============================================
+        // SPEAKER B (TELUGU)
+        // ============================================
+        
+        function speakB() {
+            const input = document.getElementById('inputB').value.trim();
+            if (!input) {
+                alert('Please enter text for Speaker B');
+                return;
+            }
+            
+            addLog('info', `🎤 Speaker B (Telugu): ${input}`);
+            conversationHistory.push(input);
+            
+            // Pillar 1: Translation
+            updatePillarStatus(1, 'Translating...');
+            addLog('info', '🔄 Transcribing Telugu audio...');
+            
+            setTimeout(() => {
+                addLog('success', '✓ Transcription complete');
+                addLog('info', '🔄 Translating Telugu → Hindi...');
+                
+                setTimeout(() => {
+                    const translation = translations[input] || `[Translated: ${input}]`;
+                    document.getElementById('outputA').innerHTML = translation;
+                    
+                    addLog('success', `✓ Speaker A receives: ${translation}`);
+                    updatePillarStatus(1, 'Active');
+                    
+                    // Check for agreement
+                    if (detectAgreement() && !agreementDetected) {
+                        agreementDetected = true;
+                        triggerLedgerLock();
+                    }
+                }, 500);
+            }, 300);
+        }
+        
+        // ============================================
+        // PILLAR 3: LEDGER-LOCK
+        // ============================================
+        
+        function triggerLedgerLock() {
+            updatePillarStatus(3, 'Processing...');
+            addLog('info', '🔍 Analyzing conversation for agreement...');
+            
+            setTimeout(() => {
+                addLog('success', '🎯 Agreement detected!');
+                addLog('info', '📄 Generating PDF receipt...');
+                
+                setTimeout(() => {
+                    addLog('success', '✓ Receipt generated');
+                    addLog('info', '☁️ Uploading to S3...');
+                    
+                    setTimeout(() => {
+                        addLog('success', '✓ Uploaded to S3');
+                        addLog('info', '📱 Sending SMS to both parties...');
+                        
+                        setTimeout(() => {
+                            addLog('success', '✓ SMS sent to Speaker A (+91XXXXXXXXXX)');
+                            addLog('success', '✓ SMS sent to Speaker B (+91YYYYYYYYYY)');
+                            addLog('success', '🔒 LEDGER-LOCK COMPLETE: Agreement recorded in QLDB');
+                            
+                            updatePillarStatus(3, 'Complete ✓');
+                            
+                            // Show summary
+                            alert('🎉 DEMO COMPLETE!\n\nAll 3 Pillars Demonstrated:\n✓ Bidirectional Translation\n✓ AI Intervention (Whisperer + Shield)\n✓ Ledger-Lock (Agreement Tracking)\n\nCheck the activity log for details!');
+                        }, 1000);
+                    }, 800);
+                }, 800);
+            }, 1000);
+        }
+        
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        
+        addLog('info', '🚀 AI-Setu Bilingual Demo loaded');
+        addLog('info', '👤 Speaker A: Hindi → Telugu');
+        addLog('info', '👤 Speaker B: Telugu → Hindi');
+        addLog('info', '🏛️ All 3 pillars ready');
+        addLog('success', '✓ Ready to demonstrate!');
+        
+    </script>
+</body>
+</html>

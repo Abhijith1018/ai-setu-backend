@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Setu Voice AI Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+        
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .status.disconnected {
+            background: #fee;
+            color: #c33;
+        }
+        
+        .status.connected {
+            background: #efe;
+            color: #3c3;
+        }
+        
+        .status.processing {
+            background: #ffeaa7;
+            color: #d63031;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .btn-connect {
+            background: #00b894;
+            color: white;
+        }
+        
+        .btn-disconnect {
+            background: #d63031;
+            color: white;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn-send {
+            width: 100%;
+            background: #667eea;
+            color: white;
+            padding: 15px;
+        }
+        
+        .log {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        
+        .log-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .log-entry {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .log-entry.info {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .log-entry.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .log-entry.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .audio-player {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .note strong {
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ AI-Setu Voice AI</h1>
+        <p class="subtitle">WebSocket Real-Time Voice Assistant</p>
+        
+        <div id="status" class="status disconnected">
+            ⚫ Disconnected
+        </div>
+        
+        <div class="controls">
+            <button id="connectBtn" class="btn-connect" onclick="connect()">
+                Connect
+            </button>
+            <button id="disconnectBtn" class="btn-disconnect" onclick="disconnect()" disabled>
+                Disconnect
+            </button>
+        </div>
+        
+        <div class="input-group">
+            <label for="messageInput">Message (Text Mode for Demo):</label>
+            <input 
+                type="text" 
+                id="messageInput" 
+                placeholder="Type your message here..."
+                disabled
+            >
+        </div>
+        
+        <button id="sendBtn" class="btn-send" onclick="sendMessage()" disabled>
+            Send Message
+        </button>
+        
+        <div class="audio-player" id="audioPlayer" style="display: none;">
+            <strong>🔊 AI Response:</strong>
+            <audio id="audioElement" controls></audio>
+        </div>
+        
+        <div class="log">
+            <div class="log-title">📋 Activity Log</div>
+            <div id="logContainer"></div>
+        </div>
+        
+        <div class="note">
+            <strong>⚠️ Demo Mode:</strong> This demo uses text input instead of microphone for simplicity. 
+            The backend processes: Text → Bedrock AI → Polly Speech → Audio Response.
+            For production, implement microphone capture and real-time transcription.
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION
+        // ============================================
+        
+        // REPLACE THIS WITH YOUR ACTUAL WEBSOCKET URL FROM API GATEWAY
+        const WS_URL = 'wss://gex43rchg3.execute-api.us-east-1.amazonaws.com/production';
+        
+        // ============================================
+        // GLOBAL STATE
+        // ============================================
+        
+        let ws = null;
+        let isConnected = false;
+        
+        // ============================================
+        // UI HELPERS
+        // ============================================
+        
+        function updateStatus(status, message) {
+            const statusEl = document.getElementById('status');
+            statusEl.className = `status ${status}`;
+            statusEl.textContent = message;
+        }
+        
+        function addLog(type, message) {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        function updateButtons(connected) {
+            document.getElementById('connectBtn').disabled = connected;
+            document.getElementById('disconnectBtn').disabled = !connected;
+            document.getElementById('sendBtn').disabled = !connected;
+            document.getElementById('messageInput').disabled = !connected;
+        }
+        
+        // ============================================
+        // WEBSOCKET FUNCTIONS
+        // ============================================
+        
+        function connect() {
+            if (isConnected) {
+                addLog('info', 'Already connected');
+                return;
+            }
+            
+            // Validate WebSocket URL
+            if (WS_URL.includes('YOUR-API-ID')) {
+                addLog('error', 'Please update WS_URL in the code with your actual API Gateway WebSocket URL');
+                alert('Please update WS_URL in demo.html with your actual WebSocket URL from API Gateway');
+                return;
+            }
+            
+            addLog('info', 'Connecting to WebSocket...');
+            updateStatus('processing', '🔄 Connecting...');
+            
+            try {
+                ws = new WebSocket(WS_URL);
+                
+                ws.onopen = () => {
+                    isConnected = true;
+                    updateStatus('connected', '🟢 Connected');
+                    addLog('success', 'WebSocket connected successfully');
+                    updateButtons(true);
+                };
+                
+                ws.onmessage = (event) => {
+                    handleMessage(event.data);
+                };
+                
+                ws.onerror = (error) => {
+                    addLog('error', `WebSocket error: ${error.message || 'Unknown error'}`);
+                    console.error('WebSocket error:', error);
+                };
+                
+                ws.onclose = () => {
+                    isConnected = false;
+                    updateStatus('disconnected', '⚫ Disconnected');
+                    addLog('info', 'WebSocket disconnected');
+                    updateButtons(false);
+                    ws = null;
+                };
+                
+            } catch (error) {
+                addLog('error', `Connection failed: ${error.message}`);
+                updateStatus('disconnected', '⚫ Connection Failed');
+            }
+        }
+        
+        function disconnect() {
+            if (!isConnected || !ws) {
+                addLog('info', 'Not connected');
+                return;
+            }
+            
+            addLog('info', 'Disconnecting...');
+            ws.close();
+        }
+        
+        function sendMessage() {
+            if (!isConnected || !ws) {
+                addLog('error', 'Not connected to WebSocket');
+                return;
+            }
+            
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message) {
+                addLog('error', 'Please enter a message');
+                return;
+            }
+            
+            addLog('info', `Sending: "${message}"`);
+            updateStatus('processing', '🔄 Processing...');
+            
+            // For demo, we send text directly
+            // In production, this would be base64-encoded audio
+            const payload = {
+                action: 'message',
+                audio: btoa(message) // Base64 encode the text
+            };
+            
+            try {
+                ws.send(JSON.stringify(payload));
+                input.value = '';
+                addLog('success', 'Message sent to AI');
+            } catch (error) {
+                addLog('error', `Send failed: ${error.message}`);
+                updateStatus('connected', '🟢 Connected');
+            }
+        }
+        
+        function handleMessage(data) {
+            try {
+                const message = JSON.parse(data);
+                
+                if (message.type === 'audio') {
+                    addLog('success', 'Received audio response from AI');
+                    playAudio(message.data);
+                    updateStatus('connected', '🟢 Connected');
+                } else if (message.type === 'error') {
+                    addLog('error', `Server error: ${message.message}`);
+                    updateStatus('connected', '🟢 Connected');
+                } else {
+                    addLog('info', `Received: ${JSON.stringify(message)}`);
+                }
+                
+            } catch (error) {
+                addLog('error', `Failed to parse message: ${error.message}`);
+                console.error('Parse error:', error);
+            }
+        }
+        
+        function playAudio(base64Audio) {
+            try {
+                // Convert base64 to blob
+                const binaryString = atob(base64Audio);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: 'audio/mpeg' });
+                
+                // Create object URL and play
+                const audioUrl = URL.createObjectURL(blob);
+                const audioElement = document.getElementById('audioElement');
+                const audioPlayer = document.getElementById('audioPlayer');
+                
+                audioElement.src = audioUrl;
+                audioPlayer.style.display = 'block';
+                audioElement.play();
+                
+                addLog('success', 'Playing audio response');
+                
+                // Clean up object URL after playing
+                audioElement.onended = () => {
+                    URL.revokeObjectURL(audioUrl);
+                };
+                
+            } catch (error) {
+                addLog('error', `Audio playback failed: ${error.message}`);
+                console.error('Audio error:', error);
+            }
+        }
+        
+        // ============================================
+        // KEYBOARD SHORTCUTS
+        // ============================================
+        
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        
+        addLog('info', 'Demo loaded. Click Connect to start.');
+        
+    </script>
+</body>
+</html>

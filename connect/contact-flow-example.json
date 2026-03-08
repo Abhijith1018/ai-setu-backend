@@ -1,0 +1,85 @@
+{
+  "Version": "2019-10-30",
+  "StartAction": "SetAttributes",
+  "Metadata": {
+    "entryPointPosition": {"x": 20, "y": 20},
+    "snapToGrid": false,
+    "ActionMetadata": {
+      "SetAttributes": {
+        "position": {"x": 200, "y": 100}
+      },
+      "StartStreaming": {
+        "position": {"x": 400, "y": 100}
+      },
+      "InvokeLambda": {
+        "position": {"x": 600, "y": 100}
+      }
+    }
+  },
+  "Actions": [
+    {
+      "Identifier": "SetAttributes",
+      "Type": "UpdateContactAttributes",
+      "Parameters": {
+        "Attributes": {
+          "sourceLanguage": "hi-IN",
+          "targetLanguage": "te-IN",
+          "callerAContactId": "$.ContactId",
+          "callerBContactId": "TO_BE_SET"
+        }
+      },
+      "Transitions": {
+        "NextAction": "StartStreaming"
+      }
+    },
+    {
+      "Identifier": "StartStreaming",
+      "Type": "StartMediaStreaming",
+      "Parameters": {
+        "Track": "FROM_CUSTOMER",
+        "Destination": {
+          "KinesisVideoStreamArn": "arn:aws:kinesisvideo:REGION:ACCOUNT:stream/STREAM_NAME"
+        }
+      },
+      "Transitions": {
+        "NextAction": "InvokeLambda",
+        "Errors": [
+          {
+            "ErrorType": "NoMatchingError",
+            "NextAction": "Disconnect"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "InvokeLambda",
+      "Type": "InvokeLambdaFunction",
+      "Parameters": {
+        "LambdaFunctionARN": "arn:aws:lambda:REGION:ACCOUNT:function:AiSetuStack-AiSetuFunction",
+        "InvocationTimeLimitSeconds": "300",
+        "LambdaInvocationAttributes": {
+          "contactId": "$.ContactId",
+          "streamARN": "$.MediaStreams.Customer.Audio.StreamARN",
+          "callerAContactId": "$.Attributes.callerAContactId",
+          "callerBContactId": "$.Attributes.callerBContactId",
+          "sourceLanguage": "$.Attributes.sourceLanguage",
+          "targetLanguage": "$.Attributes.targetLanguage"
+        }
+      },
+      "Transitions": {
+        "NextAction": "Disconnect",
+        "Errors": [
+          {
+            "ErrorType": "NoMatchingError",
+            "NextAction": "Disconnect"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "Disconnect",
+      "Type": "DisconnectParticipant",
+      "Parameters": {}
+    }
+  ]
+}

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Setu Voice Translation Demo - Speak & Hear</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .speakers-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .speaker-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .speaker-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .speaker-header h2 {
+            color: #667eea;
+            font-size: 1.5em;
+        }
+        
+        .speaker-header .language {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .speaker-b .speaker-header {
+            border-bottom-color: #764ba2;
+        }
+        
+        .speaker-b .speaker-header h2 {
+            color: #764ba2;
+        }
+        
+        .speaker-b .speaker-header .language {
+            background: #764ba2;
+        }
+        
+        .mic-button {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: none;
+            font-size: 4em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px auto;
+            display: block;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .mic-button.speaker-a-mic {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .mic-button.speaker-b-mic {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        
+        .mic-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+        
+        .mic-button:active {
+            transform: scale(0.95);
+        }
+        
+        .mic-button.recording {
+            animation: pulse 1.5s infinite;
+            background: #e74c3c;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .status-text {
+            text-align: center;
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 15px;
+            min-height: 30px;
+        }
+        
+        .status-text.recording {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .transcription-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 80px;
+            margin-bottom: 15px;
+        }
+        
+        .transcription-box h3 {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+        
+        .transcription-text {
+            color: #333;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+        
+        .translation-box {
+            background: #e8f5e9;
+            border-radius: 10px;
+            padding: 15px;
+            min-height: 80px;
+        }
+        
+        .translation-box h3 {
+            color: #388e3c;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+        
+        .translation-text {
+            color: #1b5e20;
+            font-size: 1.2em;
+            line-height: 1.6;
+            font-weight: 500;
+        }
+        
+        .intervention-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            margin-top: 10px;
+        }
+        
+        .intervention-whisperer {
+            background: #fee;
+            color: #c33;
+        }
+        
+        .intervention-shield {
+            background: #ffeaa7;
+            color: #d63031;
+        }
+        
+        .log-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .log-panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .log-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .log-entry.info {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .log-entry.success {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+        
+        .log-entry.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .log-entry.intervention {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .note {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+        
+        .note strong {
+            color: #856404;
+        }
+        
+        @media (max-width: 1024px) {
+            .speakers-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ AI-Setu Voice Translation</h1>
+        <p class="subtitle">Speak in Your Language, Hear Translation in Real-Time</p>
+        
+        <!-- Two Speakers -->
+        <div class="speakers-container">
+            <!-- Speaker A (Hindi) -->
+            <div class="speaker-panel speaker-a">
+                <div class="speaker-header">
+                    <h2>👤 Speaker A</h2>
+                    <span class="language">Hindi (हिंदी)</span>
+                </div>
+                
+                <div class="status-text" id="statusA">Click microphone to speak</div>
+                
+                <button class="mic-button speaker-a-mic" id="micA" onclick="toggleRecording('A')">
+                    🎤
+                </button>
+                
+                <div class="transcription-box">
+                    <h3>What you said (Hindi):</h3>
+                    <div class="transcription-text" id="transcriptionA">Waiting...</div>
+                </div>
+                
+                <div class="translation-box">
+                    <h3>🔊 You hear (from Speaker B in Hindi):</h3>
+                    <div class="translation-text" id="outputA">Waiting for Speaker B...</div>
+                </div>
+            </div>
+            
+            <!-- Speaker B (Telugu) -->
+            <div class="speaker-panel speaker-b">
+                <div class="speaker-header">
+                    <h2>👤 Speaker B</h2>
+                    <span class="language">Telugu (తెలుగు)</span>
+                </div>
+                
+                <div class="status-text" id="statusB">Click microphone to speak</div>
+                
+                <button class="mic-button speaker-b-mic" id="micB" onclick="toggleRecording('B')">
+                    🎤
+                </button>
+                
+                <div class="transcription-box">
+                    <h3>What you said (Telugu):</h3>
+                    <div class="transcription-text" id="transcriptionB">Waiting...</div>
+                </div>
+                
+                <div class="translation-box">
+                    <h3>🔊 You hear (from Speaker A in Telugu):</h3>
+                    <div class="translation-text" id="outputB">Waiting for Speaker A...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Activity Log -->
+        <div class="log-panel">
+            <h2>📋 Activity Log</h2>
+            <div class="log-container" id="logContainer"></div>
+        </div>
+        
+        <div class="note">
+            <strong>🎤 How to use:</strong> Click the microphone button and speak in your language. 
+            The system will transcribe your speech, translate it, and speak it out loud in the other language.
+            <br><br>
+            <strong>⚠️ Note:</strong> This demo uses browser speech recognition (works best in Chrome). 
+            For production, use Amazon Connect with Transcribe for better accuracy.
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // SPEECH RECOGNITION SETUP
+        // ============================================
+        
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognitionA = new SpeechRecognition();
+        const recognitionB = new SpeechRecognition();
+        
+        // Configure recognition for Speaker A (Hindi)
+        recognitionA.lang = 'hi-IN';
+        recognitionA.continuous = false;
+        recognitionA.interimResults = false;
+        
+        // Configure recognition for Speaker B (Telugu)
+        recognitionB.lang = 'te-IN';
+        recognitionB.continuous = false;
+        recognitionB.interimResults = false;
+        
+        // ============================================
+        // SPEECH SYNTHESIS SETUP
+        // ============================================
+        
+        const synth = window.speechSynthesis;
+        
+        // ============================================
+        // STATE
+        // ============================================
+        
+        let isRecordingA = false;
+        let isRecordingB = false;
+        let conversationHistory = [];
+        
+        // ============================================
+        // TRANSLATIONS (Simulated)
+        // ============================================
+        
+        const translations = {
+            // Hindi to Telugu
+            'नमस्ते': 'నమస్కారం',
+            'मैं कपास का व्यापारी हूं': 'నేను పత్తి వ్యాపారి',
+            'मुझे 50 किलो कपास चाहिए': 'నాకు 50 కిలోల పత్తి కావాలి',
+            'यह बहुत महंगा है': 'ఇది చాలా ఖరీదైనది',
+            'मैं बहुत गुस्से में हूं': 'నేను చాలా కోపంగా ఉన్నాను',
+            'क्या आप मुझे छूट दे सकते हैं': 'మీరు నాకు తగ్గింపు ఇవ్వగలరా',
+            'ठीक है मैं खरीदूंगा': 'సరే నేను కొనుగోలు చేస్తాను',
+            'मैं अमित हूं': 'నేను అమిత్',
+            
+            // Telugu to Hindi
+            'నమస్కారం': 'नमस्ते',
+            'మీకు ఎంత కావాలి': 'आपको कितना चाहिए',
+            '50 కిలోలు 5000 రూపాయలు': '50 किलो 5000 रुपये',
+            'సరే 4800 రూపాయలు చివరి ధర': 'ठीक है 4800 रुपये अंतिम कीमत',
+            'నిర్ధారించబడింది': 'पुष्टि की',
+            'నేను రాజేష్': 'मैं राजेश हूं'
+        };
+        
+        // ============================================
+        // HELPER FUNCTIONS
+        // ============================================
+        
+        function addLog(type, message) {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+        
+        function translate(text, fromLang) {
+            // Simple translation lookup
+            for (const [key, value] of Object.entries(translations)) {
+                if (text.toLowerCase().includes(key.toLowerCase())) {
+                    return value;
+                }
+            }
+            return `[Translated: ${text}]`;
+        }
+        
+        function detectIntervention(text) {
+            const aggressiveWords = ['गुस्से', 'महंगा', 'बुरा', 'కోపంగా'];
+            const hasAggression = aggressiveWords.some(word => text.includes(word));
+            
+            const negotiationWords = ['छूट', 'discount', 'తగ్గింపు'];
+            const hasNegotiation = negotiationWords.some(word => text.includes(word));
+            
+            return { whisperer: hasAggression, shield: hasNegotiation };
+        }
+        
+        function speakText(text, lang) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = lang;
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            
+            // Try to find appropriate voice
+            const voices = synth.getVoices();
+            const voice = voices.find(v => v.lang.startsWith(lang.split('-')[0]));
+            if (voice) {
+                utterance.voice = voice;
+            }
+            
+            synth.speak(utterance);
+            addLog('success', `🔊 Speaking in ${lang}: ${text}`);
+        }
+        
+        // ============================================
+        // SPEAKER A (HINDI)
+        // ============================================
+        
+        function toggleRecording(speaker) {
+            if (speaker === 'A') {
+                if (isRecordingA) {
+                    stopRecording('A');
+                } else {
+                    startRecording('A');
+                }
+            } else {
+                if (isRecordingB) {
+                    stopRecording('B');
+                } else {
+                    startRecording('B');
+                }
+            }
+        }
+        
+        function startRecording(speaker) {
+            if (speaker === 'A') {
+                isRecordingA = true;
+                document.getElementById('micA').classList.add('recording');
+                document.getElementById('statusA').textContent = '🔴 Recording... Speak now!';
+                document.getElementById('statusA').classList.add('recording');
+                addLog('info', '🎤 Speaker A: Recording started (Hindi)');
+                recognitionA.start();
+            } else {
+                isRecordingB = true;
+                document.getElementById('micB').classList.add('recording');
+                document.getElementById('statusB').textContent = '🔴 Recording... Speak now!';
+                document.getElementById('statusB').classList.add('recording');
+                addLog('info', '🎤 Speaker B: Recording started (Telugu)');
+                recognitionB.start();
+            }
+        }
+        
+        function stopRecording(speaker) {
+            if (speaker === 'A') {
+                isRecordingA = false;
+                document.getElementById('micA').classList.remove('recording');
+                document.getElementById('statusA').textContent = 'Processing...';
+                document.getElementById('statusA').classList.remove('recording');
+                recognitionA.stop();
+            } else {
+                isRecordingB = false;
+                document.getElementById('micB').classList.remove('recording');
+                document.getElementById('statusB').textContent = 'Processing...';
+                document.getElementById('statusB').classList.remove('recording');
+                recognitionB.stop();
+            }
+        }
+        
+        // ============================================
+        // RECOGNITION HANDLERS - SPEAKER A
+        // ============================================
+        
+        recognitionA.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            addLog('success', `✓ Transcribed (Hindi): ${transcript}`);
+            
+            document.getElementById('transcriptionA').textContent = transcript;
+            document.getElementById('statusA').textContent = 'Translating...';
+            
+            conversationHistory.push({ speaker: 'A', text: transcript });
+            
+            // Check for intervention
+            const intervention = detectIntervention(transcript);
+            
+            if (intervention.whisperer) {
+                addLog('intervention', '⚠️ WHISPERER: Aggression detected! Adding calming message...');
+            }
+            
+            if (intervention.shield) {
+                addLog('intervention', '💰 SHIELD: Price negotiation detected! Adding guidance...');
+            }
+            
+            // Translate
+            setTimeout(() => {
+                addLog('info', '🔄 Translating Hindi → Telugu...');
+                
+                const translation = translate(transcript, 'hi');
+                
+                // Add intervention messages
+                let finalTranslation = translation;
+                if (intervention.whisperer) {
+                    finalTranslation = 'దయచేసి ప్రశాంతంగా ఉండండి. ' + translation;
+                }
+                if (intervention.shield) {
+                    finalTranslation = 'మా ధరలు స్థిరంగా ఉంటాయి. ' + translation;
+                }
+                
+                document.getElementById('outputB').innerHTML = finalTranslation;
+                
+                if (intervention.whisperer) {
+                    document.getElementById('outputB').innerHTML += 
+                        '<div class="intervention-badge intervention-whisperer">⚠️ Calming message added</div>';
+                }
+                
+                if (intervention.shield) {
+                    document.getElementById('outputB').innerHTML += 
+                        '<div class="intervention-badge intervention-shield">💰 Policy guidance added</div>';
+                }
+                
+                addLog('success', `✓ Translation complete: ${finalTranslation}`);
+                
+                // Speak the translation
+                speakText(finalTranslation, 'te-IN');
+                
+                document.getElementById('statusA').textContent = 'Click microphone to speak';
+            }, 500);
+        };
+        
+        recognitionA.onerror = (event) => {
+            addLog('error', `Speech recognition error: ${event.error}`);
+            document.getElementById('statusA').textContent = 'Error - Try again';
+            isRecordingA = false;
+            document.getElementById('micA').classList.remove('recording');
+        };
+        
+        recognitionA.onend = () => {
+            if (isRecordingA) {
+                // Auto-stopped, restart if still recording
+                recognitionA.start();
+            }
+        };
+        
+        // ============================================
+        // RECOGNITION HANDLERS - SPEAKER B
+        // ============================================
+        
+        recognitionB.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            addLog('success', `✓ Transcribed (Telugu): ${transcript}`);
+            
+            document.getElementById('transcriptionB').textContent = transcript;
+            document.getElementById('statusB').textContent = 'Translating...';
+            
+            conversationHistory.push({ speaker: 'B', text: transcript });
+            
+            // Translate
+            setTimeout(() => {
+                addLog('info', '🔄 Translating Telugu → Hindi...');
+                
+                const translation = translate(transcript, 'te');
+                
+                document.getElementById('outputA').textContent = translation;
+                addLog('success', `✓ Translation complete: ${translation}`);
+                
+                // Speak the translation
+                speakText(translation, 'hi-IN');
+                
+                document.getElementById('statusB').textContent = 'Click microphone to speak';
+            }, 500);
+        };
+        
+        recognitionB.onerror = (event) => {
+            addLog('error', `Speech recognition error: ${event.error}`);
+            document.getElementById('statusB').textContent = 'Error - Try again';
+            isRecordingB = false;
+            document.getElementById('micB').classList.remove('recording');
+        };
+        
+        recognitionB.onend = () => {
+            if (isRecordingB) {
+                // Auto-stopped, restart if still recording
+                recognitionB.start();
+            }
+        };
+        
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        
+        // Load voices
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = () => {
+                const voices = synth.getVoices();
+                addLog('info', `🔊 Loaded ${voices.length} voices`);
+            };
+        }
+        
+        addLog('info', '🚀 Voice translation demo loaded');
+        addLog('info', '🎤 Click microphone buttons to start speaking');
+        addLog('info', '👤 Speaker A: Speak Hindi, hear Telugu');
+        addLog('info', '👤 Speaker B: Speak Telugu, hear Hindi');
+        addLog('success', '✓ Ready! Click a microphone to begin');
+        
+        // Check browser support
+        if (!SpeechRecognition) {
+            addLog('error', '❌ Speech recognition not supported in this browser. Please use Chrome.');
+            alert('Speech recognition is not supported in this browser. Please use Google Chrome for the best experience.');
+        }
+        
+    </script>
+</body>
+</html>

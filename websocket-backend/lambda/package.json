@@ -1,0 +1,26 @@
+{
+  "name": "ai-setu-websocket-handler",
+  "version": "1.0.0",
+  "description": "WebSocket Voice AI Handler for AI-Setu",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "package": "npm install && zip -r function.zip .",
+    "deploy": "aws lambda update-function-code --function-name ai-setu-websocket-handler --zip-file fileb://function.zip --region us-east-1",
+    "logs": "aws logs tail /aws/lambda/ai-setu-websocket-handler --follow --region us-east-1",
+    "invoke": "aws lambda invoke --function-name ai-setu-websocket-handler --payload '{\"requestContext\":{\"routeKey\":\"$connect\"}}' response.json --region us-east-1 && cat response.json"
+  },
+  "keywords": [
+    "websocket",
+    "voice",
+    "ai",
+    "aws"
+  ],
+  "author": "AI-Setu Team",
+  "license": "MIT",
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.700.0",
+    "@aws-sdk/client-polly": "^3.700.0",
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.700.0"
+  }
+}
